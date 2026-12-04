@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ruhepunkt – Angsttagebuch</title>
+<style>
+  :root {
+    --bg: #f5f3ee;
+    --card: #fffdf9;
+    --ink: #2f3a3a;
+    --muted: #6f7b78;
+    --line: #e3e0d8;
+    --accent: #6f9a8d;
+    --accent-soft: #e3eee9;
+    --accent-ink: #3f6b5f;
+    --warm: #c98f6b;
+    --danger: #b5675f;
+    --radius: 16px;
+    --shadow: 0 1px 2px rgba(40,50,45,.04), 0 6px 24px rgba(40,50,45,.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1b2120;
+      --card: #232a29;
+      --ink: #e4e8e5;
+      --muted: #9aa6a2;
+      --line: #333d3b;
+      --accent: #84b3a5;
+      --accent-soft: #2b3a36;
+      --accent-ink: #a9d1c5;
+      --warm: #d9a582;
+      --danger: #d38a82;
+      --shadow: none;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 40px 20px 80px; }
+  header { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 28px; }
+  h1 { font-weight: 600; font-size: 1.7rem; margin: 0; letter-spacing: -.01em; }
+  h1 span { color: var(--accent); }
+  .sub { color: var(--muted); margin: 4px 0 0; }
+  h2 { font-size: 1.15rem; font-weight: 600; margin: 0 0 4px; }
+  h3 { font-size: .95rem; font-weight: 600; margin: 0 0 8px; }
+  .hint { color: var(--muted); font-size: .88rem; margin: 0 0 16px; }
+
+  nav.tabs { display: flex; gap: 6px; background: var(--card); padding: 5px; border-radius: 999px; box-shadow: var(--shadow); border: 1px solid var(--line); }
+  nav.tabs button { border: 0; background: transparent; color: var(--muted); padding: 8px 16px; border-radius: 999px; font: inherit; font-size: .92rem; cursor: pointer; }
+  nav.tabs button[aria-selected="true"] { background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow); margin-bottom: 20px; }
+  .section { border-top: 1px solid var(--line); padding-top: 20px; margin-top: 20px; }
+  .section:first-of-type { border-top: 0; padding-top: 0; margin-top: 0; }
+  .step { display: inline-block; font-size: .75rem; font-weight: 600; color: var(--accent-ink); background: var(--accent-soft); border-radius: 999px; padding: 2px 10px; margin-bottom: 8px; letter-spacing: .03em; text-transform: uppercase; }
+
+  .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+  label { display: block; font-weight: 500; font-size: .92rem; margin-bottom: 6px; }
+  label .opt { color: var(--muted); font-weight: 400; }
+  input, select, textarea {
+    width: 100%; font: inherit; color: var(--ink); background: var(--bg);
+    border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  textarea { min-height: 84px; resize: vertical; }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .row { display: flex; gap: 8px; }
+  .row > :first-child { flex: 1; }
+  .row select { width: auto; }
+
+  .scale-wrap { display: flex; align-items: center; gap: 14px; }
+  .scale-wrap select { max-width: 260px; }
+  .scale-bar { flex: 1; height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; }
+  .scale-bar i { display: block; height: 100%; width: 0; border-radius: 99px; transition: width .3s, background .3s; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { position: relative; }
+  .chip input { position: absolute; opacity: 0; pointer-events: none; }
+  .chip span { display: inline-block; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); font-size: .88rem; cursor: pointer; user-select: none; transition: all .15s; }
+  .chip input:checked + span { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
+  .chip input:focus-visible + span { box-shadow: 0 0 0 3px var(--accent-soft); }
+
+  .btn { font: inherit; font-size: .92rem; border-radius: 10px; padding: 10px 18px; cursor: pointer; border: 1px solid var(--line); background: var(--card); color: var(--ink); transition: all .15s; }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .btn.primary:hover { filter: brightness(.95); }
+  .btn.ghost { background: transparent; }
+  .btn.small { padding: 5px 12px; font-size: .84rem; }
+  .btn.danger { color: var(--danger); }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; margin-top: 24px; }
+
+  .tips { background: var(--accent-soft); border-radius: 12px; padding: 14px 16px; font-size: .9rem; color: var(--accent-ink); }
+  .tips ul { margin: 6px 0 0; padding-left: 18px; }
+  .tips:empty { display: none; }
+
+  /* Einträge */
+  .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; }
+  .toolbar input { flex: 1; min-width: 180px; }
+  .entry { border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; margin-bottom: 12px; background: var(--card); }
+  .entry-head { display: flex; align-items: center; gap: 14px; }
+  .badge { flex: none; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-weight: 700; color: #fff; }
+  .entry-title { flex: 1; min-width: 0; }
+  .entry-title strong { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .entry-title small { color: var(--muted); }
+  .entry details { margin-top: 10px; }
+  .entry summary { cursor: pointer; color: var(--muted); font-size: .88rem; }
+  .entry dl { display: grid; grid-template-columns: 170px 1fr; gap: 6px 14px; margin: 12px 0 4px; font-size: .92rem; }
+  .entry dt { color: var(--muted); }
+  .entry dd { margin: 0; white-space: pre-wrap; }
+  .entry .ops { display: flex; gap: 6px; }
+  .delta { font-size: .8rem; color: var(--accent-ink); background: var(--accent-soft); padding: 1px 8px; border-radius: 99px; margin-left: 6px; }
+  .empty { text-align: center; color: var(--muted); padding: 40px 10px; }
+
+  /* Übersicht */
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .stat { background: var(--bg); border-radius: 12px; padding: 14px 16px; }
+  .stat b { display: block; font-size: 1.5rem; font-weight: 600; }
+  .stat span { color: var(--muted); font-size: .85rem; }
+  .bars { display: flex; align-items: flex-end; gap: 6px; height: 160px; padding-top: 10px; border-bottom: 1px solid var(--line); }
+  .bars div { flex: 1; min-width: 6px; border-radius: 6px 6px 2px 2px; position: relative; }
+  .bars div.after { opacity: .35; }
+  .bar-pair { flex: 1; display: flex; align-items: flex-end; gap: 2px; height: 100%; }
+  .legend { display: flex; gap: 16px; font-size: .82rem; color: var(--muted); margin-top: 8px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: middle; }
+  .toplist { list-style: none; margin: 0; padding: 0; }
+  .toplist li { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed var(--line); font-size: .92rem; }
+  .toplist li:last-child { border: 0; }
+
+  /* Ruhe-Tab */
+  .breath { display: grid; place-items: center; padding: 20px 0 10px; }
+  .circle { width: 180px; height: 180px; border-radius: 50%; background: radial-gradient(circle, var(--accent) 0%, var(--accent-soft) 70%); transform: scale(.55); transition: transform 4s ease-in-out; display: grid; place-items: center; }
+  .circle span { color: #fff; font-weight: 600; transform: scale(1.6); text-shadow: 0 1px 4px rgba(0,0,0,.15); }
+  .breath-label { margin: 14px 0; color: var(--muted); min-height: 1.6em; }
+  .ground li { margin-bottom: 6px; }
+  .crisis { border-left: 4px solid var(--warm); }
+  .crisis a { color: var(--ink); font-weight: 600; }
+
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(80px); background: var(--ink); color: var(--bg); padding: 10px 18px; border-radius: 999px; font-size: .9rem; transition: transform .3s; z-index: 10; }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .hidden { display: none !important; }
+  footer { color: var(--muted); font-size: .82rem; text-align: center; margin-top: 30px; }
+
+  @media (max-width: 560px) {
+    .wrap { padding: 24px 14px 60px; }
+    .card { padding: 18px; }
+    .entry dl { grid-template-columns: 1fr; gap: 0 0; }
+    .entry dt { margin-top: 8px; }
+    nav.tabs { width: 100%; }
+    nav.tabs button { flex: 1; padding: 8px 6px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Ruhe<span>punkt</span></h1>
+      <p class="sub">Dein persönliches Angsttagebuch – Momente festhalten, Muster erkennen.</p>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button role="tab" data-tab="neu" aria-selected="true">Neuer Eintrag</button>
+      <button role="tab" data-tab="liste" aria-selected="false">Einträge</button>
+      <button role="tab" data-tab="uebersicht" aria-selected="false">Übersicht</button>
+      <button role="tab" data-tab="ruhe" aria-selected="false">Akut-Hilfe</button>
+    </nav>
+  </header>
+
+  <!-- ===================== NEUER EINTRAG ===================== -->
+  <section id="tab-neu">
+    <form id="form" class="card" autocomplete="off">
+      <input type="hidden" id="f-id">
+
+      <div class="section">
+        <div class="step">1 · Der Moment</div>
+        <div class="grid">
+          <div>
+            <label for="f-zeit">Datum &amp; Uhrzeit</label>
+            <input type="datetime-local" id="f-zeit" required>
+          </div>
+          <div>
+            <label for="f-ort">Ort <span class="opt">(optional)</span></label>
+            <input type="text" id="f-ort" placeholder="z. B. Supermarkt, Büro, zu Hause">
+          </div>
+        </div>
+        <div style="margin-top:16px">
+          <label for="f-staerke">Stärke der Angst</label>
+          <div class="scale-wrap">
+            <select id="f-staerke" required></select>
+            <div class="scale-bar"><i id="bar-staerke"></i></div>
+          </div>
+        </div>
+        <div style="margin-top:16px">
+          <label for="f-situation">Situation</label>
+          <textarea id="f-situation" required placeholder="Was ist passiert? Wo warst du, mit wem, was hast du gerade getan?"></textarea>
+        </div>
+        <div style="margin-top:16px">
+          <label for="f-dauer">Dauer der Belastung</label>
+          <div class="row">
+            <input type="number" id="f-dauer" min="0" step="1" required placeholder="z. B. 20">
+            <select id="f-einheit">
+              <option value="Minuten">Minuten</option>
+              <option value="Stunden">Stunden</option>
+              <option value="Tage">Tage</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="step">2 · Was hast du bemerkt?</div>
+        <p class="hint">Angst zeigt sich auf drei Ebenen: im Körper, in Gedanken und im Verhalten.</p>
+        <h3>Körperliche Symptome</h3>
+        <div class="chips" id="c-symptome"></div>
+        <div style="margin-top:18px">
+          <h3>Gefühle</h3>
+          <div class="chips" id="c-gefuehle"></div>
+        </div>
+        <div style="margin-top:18px">
+          <label for="f-gedanken">Automatische Gedanken <span class="opt">– was ging dir durch den Kopf?</span></label>
+          <textarea id="f-gedanken" placeholder="z. B. „Ich bekomme gleich keine Luft mehr.“ „Alle schauen mich an.“"></textarea>
+        </div>
+        <div style="margin-top:16px">
+          <h3>Mögliche Auslöser <span class="opt" style="font-weight:400;color:var(--muted)">(optional, mehrere möglich)</span></h3>
+          <div class="chips" id="c-ausloeser"></div>
+        </div>
+        <div class="grid" style="margin-top:16px">
+          <div>
+            <label for="f-verhalten">Wie hast du reagiert?</label>
+            <select id="f-verhalten">
+              <option value="">– bitte wählen –</option>
+              <option>Situation ausgehalten</option>
+              <option>Situation verlassen / geflüchtet</option>
+              <option>Situation vermieden</option>
+              <option>Sicherheitsverhalten (z. B. Begleitung, Handy festhalten)</option>
+              <option>Hilfe geholt</option>
+              <option>Anderes</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="step">3 · Lösung &amp; Bewältigung</div>
+        <div class="tips" id="tips"></div>
+        <div style="margin-top:16px">
+          <h3>Was hast du getan, um dir zu helfen?</h3>
+          <div class="chips" id="c-strategien"></div>
+        </div>
+        <div style="margin-top:18px">
+          <label for="f-alternativ">Hilfreicher, realistischer Gedanke</label>
+          <p class="hint" style="margin-bottom:8px">Fragen dazu: Was spricht <em>gegen</em> meine Befürchtung? Was würde ich einer guten Freundin sagen? Was ist das realistischste Ergebnis? Habe ich so etwas schon einmal geschafft?</p>
+          <textarea id="f-alternativ" placeholder="z. B. „Das ist Angst, keine Gefahr. Sie ging bisher immer vorbei.“"></textarea>
+        </div>
+        <div class="grid" style="margin-top:16px">
+          <div>
+            <label for="f-danach">Stärke danach <span class="opt">(optional)</span></label>
+            <div class="scale-wrap">
+              <select id="f-danach"></select>
+              <div class="scale-bar"><i id="bar-danach"></i></div>
+            </div>
+          </div>
+        </div>
+        <div style="margin-top:16px">
+          <label for="f-notiz">Was hat geholfen? Was nehme ich mit? <span class="opt">(optional)</span></label>
+          <textarea id="f-notiz" placeholder="Erkenntnisse, Notizen für die Therapie, nächste kleine Schritte …"></textarea>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn ghost" id="btn-reset">Zurücksetzen</button>
+        <button type="submit" class="btn primary" id="btn-save">Eintrag speichern</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- ===================== LISTE ===================== -->
+  <section id="tab-liste" class="hidden">
+    <div class="card">
+      <div class="toolbar">
+        <input type="search" id="suche" placeholder="Einträge durchsuchen …">
+        <select id="sortierung" style="width:auto">
+          <option value="neu">Neueste zuerst</option>
+          <option value="alt">Älteste zuerst</option>
+          <option value="stark">Stärkste zuerst</option>
+        </select>
+      </div>
+      <div id="liste"></div>
+    </div>
+    <div class="card">
+      <h2>Daten sichern</h2>
+      <p class="hint">Alle Einträge bleiben ausschließlich in diesem Browser auf deinem Gerät (localStorage). Sichere sie regelmäßig als Datei – mit „Daten laden“ holst du eine Sicherung zurück.</p>
+      <div class="actions" style="justify-content:flex-start;margin-top:0">
+        <button class="btn" id="btn-json">Daten lokal sichern</button>
+        <button class="btn" id="btn-import">Daten laden</button>
+        <button class="btn" id="btn-csv">Als CSV exportieren (Excel)</button>
+        <input type="file" id="file-import" accept=".json,application/json" class="hidden">
+        <button class="btn ghost danger" id="btn-clear">Alle löschen</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== ÜBERSICHT ===================== -->
+  <section id="tab-uebersicht" class="hidden">
+    <div class="card">
+      <h2>Übersicht</h2>
+      <p class="hint">Muster werden mit der Zeit sichtbar – jeder Eintrag zählt.</p>
+      <div class="stats" id="stats"></div>
+      <h3>Verlauf der letzten 20 Einträge</h3>
+      <div class="bars" id="bars"></div>
+      <div class="legend"><span><i style="background:var(--warm)"></i>Stärke</span><span><i style="background:var(--accent);opacity:.5"></i>Stärke danach</span></div>
+    </div>
+    <div class="grid">
+      <div class="card"><h3>Häufigste Symptome</h3><ul class="toplist" id="top-symptome"></ul></div>
+      <div class="card"><h3>Häufigste Auslöser</h3><ul class="toplist" id="top-ausloeser"></ul></div>
+      <div class="card"><h3>Was am meisten hilft</h3><p class="hint" style="margin-bottom:6px">Ø Rückgang der Stärke je Strategie</p><ul class="toplist" id="top-strategien"></ul></div>
+    </div>
+  </section>
+
+  <!-- ===================== AKUT-HILFE ===================== -->
+  <section id="tab-ruhe" class="hidden">
+    <div class="card">
+      <h2>Atmen</h2>
+      <p class="hint">Langsames Ausatmen beruhigt das Nervensystem. Einatmen 4 Sek. · Halten 2 Sek. · Ausatmen 6 Sek.</p>
+      <div class="breath">
+        <div class="circle" id="circle"><span id="circle-txt"></span></div>
+        <div class="breath-label" id="breath-label">Bereit, wenn du es bist.</div>
+        <button class="btn primary" id="btn-breath">Atemübung starten</button>
+      </div>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <h3>5-4-3-2-1 Erdung</h3>
+        <p class="hint">Hol deine Aufmerksamkeit ins Hier und Jetzt. Benenne:</p>
+        <ol class="ground">
+          <li><b>5</b> Dinge, die du siehst</li>
+          <li><b>4</b> Dinge, die du fühlst</li>
+          <li><b>3</b> Dinge, die du hörst</li>
+          <li><b>2</b> Dinge, die du riechst</li>
+          <li><b>1</b> Ding, das du schmeckst</li>
+        </ol>
+      </div>
+      <div class="card">
+        <h3>Sätze, die tragen</h3>
+        <ul class="ground">
+          <li>Das ist Angst. Sie ist unangenehm, aber nicht gefährlich.</li>
+          <li>Die Welle steigt, erreicht ihren Höhepunkt und ebbt wieder ab.</li>
+          <li>Ich muss jetzt nichts lösen – nur atmen.</li>
+          <li>Ich habe das schon einmal geschafft.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="card crisis">
+      <h3>Wenn es zu viel wird</h3>
+      <p style="margin:0">Du musst das nicht allein tragen. In Deutschland rund um die Uhr, kostenlos und anonym:<br>
+      Telefonseelsorge <a href="tel:08001110111">0800 111 0 111</a> oder <a href="tel:08001110222">0800 111 0 222</a> ·
+      Ärztlicher Bereitschaftsdienst <a href="tel:116117">116 117</a> · Notruf <a href="tel:112">112</a></p>
+    </div>
+  </section>
+
+  <footer>Dieses Tagebuch ersetzt keine ärztliche oder psychotherapeutische Behandlung – es kann sie aber gut begleiten.</footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const KEY = 'ruhepunkt.eintraege.v1';
+  const SYMPTOME = ['Herzrasen','Atemnot','Enge in der Brust','Schwitzen','Zittern','Schwindel','Übelkeit','Magen-Darm','Muskelanspannung','Hitze / Kälte','Kribbeln / Taubheit','Kloß im Hals','Unruhe','Gedankenrasen'];
+  const GEFUEHLE = ['Angst','Panik','Nervosität','Sorge','Hilflosigkeit','Scham','Traurigkeit','Gereiztheit','Überforderung'];
+  const AUSLOESER = ['Menschenmenge / soziale Situation','Arbeit / Leistung','Gesundheit / Körpergefühl','Beziehung / Familie','Unterwegs / Verkehr','Schlafmangel / Erschöpfung','Koffein / Alkohol','Nachrichten / Medien','Kein erkennbarer Auslöser'];
+  const STRATEGIEN = ['Atemübung','5-4-3-2-1 Erdung','Muskelentspannung (PMR)','Bewegung / Spaziergang','Gedanken hinterfragt','Mit jemandem gesprochen','Ablenkung','Kaltes Wasser / Kältereiz','Situation bewusst ausgehalten','Medikament (nach Verordnung)','Nichts davon'];
+
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  let eintraege = laden();
+
+  function laden() {
+    try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; }
+  }
+  function speichern() {
+    try { localStorage.setItem(KEY, JSON.stringify(eintraege)); }
+    catch { toast('Browser-Speicher nicht verfügbar – bitte „Daten lokal sichern“ nutzen!'); }
+  }
+
+  function toast(msg) {
+    const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2400);
+  }
+
+  function farbe(n) {
+    // ruhiges Grün → warmes Terrakotta
+    const h = 158 - (n - 1) * 14; const s = 28 + n * 2; const l = 52 - n * 1.2;
+    return `hsl(${h} ${s}% ${l}%)`;
+  }
+  const label = n => n <= 3 ? 'leicht' : n <= 6 ? 'mittel' : n <= 8 ? 'stark' : 'sehr stark';
+
+  // ---------- Formular aufbauen ----------
+  function fuelleSkala(sel, leer) {
+    sel.innerHTML = (leer ? '<option value="">– nicht erfasst –</option>' : '<option value="" disabled selected>– bitte wählen –</option>') +
+      Array.from({length:10}, (_, i) => `<option value="${i+1}">${i+1} – ${label(i+1)}</option>`).join('');
+  }
+  fuelleSkala($('#f-staerke'), false);
+  fuelleSkala($('#f-danach'), true);
+
+  function chips(container, name, werte) {
+    container.innerHTML = werte.map(w => `<label class="chip"><input type="checkbox" name="${name}" value="${esc(w)}"><span>${esc(w)}</span></label>`).join('');
+  }
+  chips($('#c-symptome'), 'symptome', SYMPTOME);
+  chips($('#c-gefuehle'), 'gefuehle', GEFUEHLE);
+  chips($('#c-strategien'), 'strategien', STRATEGIEN);
+  chips($('#c-ausloeser'), 'ausloeser', AUSLOESER);
+
+  const checked = name => [...document.querySelectorAll(`input[name="${name}"]:checked`)].map(i => i.value);
+  const setChecked = (name, werte = []) => document.querySelectorAll(`input[name="${name}"]`).forEach(i => i.checked = werte.includes(i.value));
+
+  function bar(sel, barEl) {
+    const v = +sel.value || 0;
+    barEl.style.width = v * 10 + '%'; barEl.style.background = v ? farbe(v) : 'transparent';
+  }
+  $('#f-staerke').addEventListener('change', () => { bar($('#f-staerke'), $('#bar-staerke')); tipps(); });
+  $('#f-danach').addEventListener('change', () => bar($('#f-danach'), $('#bar-danach')));
+  document.addEventListener('change', e => { if (e.target.name === 'symptome' || e.target.name === 'gefuehle' || e.target.id === 'f-verhalten') tipps(); });
+
+  function jetzt() {
+    const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+    return d.toISOString().slice(0, 16);
+  }
+
+  function resetForm() {
+    $('#form').reset(); $('#f-id').value = ''; $('#f-zeit').value = jetzt();
+    fuelleSkala($('#f-staerke'), false);
+    bar($('#f-staerke'), $('#bar-staerke')); bar($('#f-danach'), $('#bar-danach'));
+    $('#btn-save').textContent = 'Eintrag speichern';
+    tipps();
+  }
+
+  // ---------- Lösungsvorschläge ----------
+  function tipps() {
+    const s = +$('#f-staerke').value || 0;
+    const sym = checked('symptome'); const gef = checked('gefuehle');
+    const verh = $('#f-verhalten').value;
+    const t = [];
+    if (s >= 7) t.push('Bei starker Angst zuerst den Körper beruhigen: <b>langsam ausatmen</b> (länger aus- als einatmen) – siehe Tab „Akut-Hilfe“.');
+    if (sym.some(x => ['Atemnot','Enge in der Brust','Herzrasen'].includes(x))) t.push('Herzrasen und Atemnot sind typische, harmlose Angstreaktionen. <b>Bauchatmung</b>: Hand auf den Bauch, 4 Sek. ein, 6 Sek. aus.');
+    if (sym.includes('Muskelanspannung') || sym.includes('Zittern')) t.push('<b>Progressive Muskelentspannung</b>: Muskelgruppen 5 Sek. anspannen, dann bewusst lösen.');
+    if (sym.includes('Schwindel') || sym.includes('Kribbeln / Taubheit')) t.push('Schwindel/Kribbeln entsteht oft durch zu schnelles Atmen. <b>Langsamer atmen</b> und Füße bewusst auf den Boden stellen.');
+    if (sym.includes('Gedankenrasen') || gef.includes('Sorge')) t.push('Bei Gedankenkreisen: Gedanken <b>aufschreiben und prüfen</b> – Beweise dafür und dagegen sammeln. Oder eine feste „Sorgenzeit“ einplanen.');
+    if (gef.includes('Panik')) t.push('Panik erreicht meist nach wenigen Minuten ihren Höhepunkt und ebbt dann ab. <b>Erdung 5-4-3-2-1</b> hilft, im Hier und Jetzt zu bleiben.');
+    if (verh.includes('vermieden') || verh.includes('verlassen')) t.push('Vermeidung bringt kurzfristig Erleichterung, hält die Angst aber langfristig aufrecht. Überlege einen <b>kleinen, machbaren Schritt</b> zurück in die Situation.');
+    if (verh.includes('ausgehalten')) t.push('Stark! Aushalten ist genau das, was die Angst mit der Zeit kleiner macht. Notiere, was <b>tatsächlich</b> passiert ist im Vergleich zur Befürchtung.');
+    if (!t.length) { $('#tips').innerHTML = ''; return; }
+    $('#tips').innerHTML = '<b>Ideen, die helfen können</b><ul>' + t.map(x => `<li>${x}</li>`).join('') + '</ul>';
+  }
+
+  // ---------- Speichern ----------
+  $('#form').addEventListener('submit', e => {
+    e.preventDefault();
+    const id = $('#f-id').value || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()));
+    const eintrag = {
+      id,
+      zeitpunkt: $('#f-zeit').value,
+      ort: $('#f-ort').value.trim(),
+      staerke: +$('#f-staerke').value,
+      situation: $('#f-situation').value.trim(),
+      dauer: { wert: +$('#f-dauer').value, einheit: $('#f-einheit').value },
+      symptome: checked('symptome'),
+      gefuehle: checked('gefuehle'),
+      gedanken: $('#f-gedanken').value.trim(),
+      verhalten: $('#f-verhalten').value,
+      ausloeser: checked('ausloeser'),
+      strategien: checked('strategien'),
+      alternativerGedanke: $('#f-alternativ').value.trim(),
+      staerkeDanach: $('#f-danach').value ? +$('#f-danach').value : null,
+      notiz: $('#f-notiz').value.trim(),
+      geaendert: new Date().toISOString()
+    };
+    const i = eintraege.findIndex(x => x.id === id);
+    if (i >= 0) eintraege[i] = eintrag; else eintraege.push(eintrag);
+    speichern(); resetForm(); render();
+    toast(i >= 0 ? 'Eintrag aktualisiert' : 'Eintrag gespeichert – gut gemacht.');
+    zeigeTab('liste');
+  });
+  $('#btn-reset').addEventListener('click', resetForm);
+
+  function bearbeiten(id) {
+    const x = eintraege.find(e => e.id === id); if (!x) return;
+    $('#f-id').value = x.id; $('#f-zeit').value = x.zeitpunkt; $('#f-ort').value = x.ort || '';
+    $('#f-staerke').value = x.staerke; $('#f-situation').value = x.situation;
+    $('#f-dauer').value = x.dauer?.wert ?? ''; $('#f-einheit').value = x.dauer?.einheit || 'Minuten';
+    setChecked('symptome', x.symptome); setChecked('gefuehle', x.gefuehle); setChecked('strategien', x.strategien);
+    $('#f-gedanken').value = x.gedanken || ''; $('#f-verhalten').value = x.verhalten || ''; setChecked('ausloeser', [].concat(x.ausloeser || []));
+    $('#f-alternativ').value = x.alternativerGedanke || ''; $('#f-danach').value = x.staerkeDanach ?? ''; $('#f-notiz').value = x.notiz || '';
+    bar($('#f-staerke'), $('#bar-staerke')); bar($('#f-danach'), $('#bar-danach')); tipps();
+    $('#btn-save').textContent = 'Änderungen speichern';
+    zeigeTab('neu'); window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function loeschen(id) {
+    if (!confirm('Diesen Eintrag wirklich löschen?')) return;
+    eintraege = eintraege.filter(e => e.id !== id); speichern(); render(); toast('Eintrag gelöscht');
+  }
+
+  // ---------- Liste ----------
+  const fmtDatum = s => new Date(s).toLocaleString('de-DE', { weekday:'short', day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' });
+
+  function renderListe() {
+    const q = $('#suche').value.toLowerCase().trim();
+    const sort = $('#sortierung').value;
+    let l = eintraege.filter(e => !q || JSON.stringify(e).toLowerCase().includes(q));
+    l.sort((a, b) => sort === 'alt' ? a.zeitpunkt.localeCompare(b.zeitpunkt) : sort === 'stark' ? b.staerke - a.staerke : b.zeitpunkt.localeCompare(a.zeitpunkt));
+    if (!l.length) {
+      $('#liste').innerHTML = `<div class="empty">${eintraege.length ? 'Keine Treffer.' : 'Noch keine Einträge. Der erste Schritt ist oft der schwerste – du kannst jederzeit beginnen.'}</div>`;
+      return;
+    }
+    const zeile = (k, v) => v && (!Array.isArray(v) || v.length) ? `<dt>${k}</dt><dd>${esc(Array.isArray(v) ? v.join(', ') : v)}</dd>` : '';
+    $('#liste').innerHTML = l.map(e => {
+      const delta = e.staerkeDanach != null ? `<span class="delta">danach ${e.staerkeDanach}</span>` : '';
+      return `<div class="entry">
+        <div class="entry-head">
+          <div class="badge" style="background:${farbe(e.staerke)}" title="Stärke ${e.staerke}">${e.staerke}</div>
+          <div class="entry-title"><strong>${esc(e.situation)}</strong>
+            <small>${fmtDatum(e.zeitpunkt)} · ${e.dauer?.wert ?? '?'} ${esc(e.dauer?.einheit || '')}${e.ort ? ' · ' + esc(e.ort) : ''}</small>${delta}</div>
+          <div class="ops">
+            <button class="btn small ghost" data-edit="${e.id}">Bearbeiten</button>
+            <button class="btn small ghost danger" data-del="${e.id}" aria-label="Löschen">✕</button>
+          </div>
+        </div>
+        <details><summary>Details</summary><dl>
+          ${zeile('Situation', e.situation)}
+          ${zeile('Auslöser', e.ausloeser)}
+          ${zeile('Körper', e.symptome)}
+          ${zeile('Gefühle', e.gefuehle)}
+          ${zeile('Gedanken', e.gedanken)}
+          ${zeile('Reaktion', e.verhalten)}
+          ${zeile('Bewältigung', e.strategien)}
+          ${zeile('Hilfreicher Gedanke', e.alternativerGedanke)}
+          ${e.staerkeDanach != null ? zeile('Stärke vorher → danach', `${e.staerke} → ${e.staerkeDanach}`) : ''}
+          ${zeile('Notiz', e.notiz)}
+        </dl></details>
+      </div>`;
+    }).join('');
+  }
+  $('#liste').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.edit) bearbeiten(b.dataset.edit);
+    if (b.dataset.del) loeschen(b.dataset.del);
+  });
+  $('#suche').addEventListener('input', renderListe);
+  $('#sortierung').addEventListener('change', renderListe);
+
+  // ---------- Übersicht ----------
+  function zaehle(feld) {
+    const m = {};
+    eintraege.forEach(e => [].concat(e[feld] || []).filter(Boolean).forEach(v => m[v] = (m[v] || 0) + 1));
+    return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  }
+  const liste = (el, arr, fmt = v => `${v}×`) => el.innerHTML = arr.length ? arr.map(([k, v]) => `<li><span>${esc(k)}</span><b>${fmt(v)}</b></li>`).join('') : '<li><span style="color:var(--muted)">Noch keine Daten</span></li>';
+
+  function renderUebersicht() {
+    const n = eintraege.length;
+    const avg = n ? (eintraege.reduce((s, e) => s + e.staerke, 0) / n).toFixed(1) : '–';
+    const woche = eintraege.filter(e => Date.now() - new Date(e.zeitpunkt) < 7 * 864e5).length;
+    const mitDanach = eintraege.filter(e => e.staerkeDanach != null);
+    const red = mitDanach.length ? (mitDanach.reduce((s, e) => s + (e.staerke - e.staerkeDanach), 0) / mitDanach.length).toFixed(1) : '–';
+    $('#stats').innerHTML = [
+      [n, 'Einträge gesamt'], [woche, 'in den letzten 7 Tagen'], [avg, 'Ø Stärke'], [red === '–' ? '–' : '−' + red, 'Ø Rückgang nach Bewältigung']
+    ].map(([b, s]) => `<div class="stat"><b>${b}</b><span>${s}</span></div>`).join('');
+
+    const letzte = [...eintraege].sort((a, b) => a.zeitpunkt.localeCompare(b.zeitpunkt)).slice(-20);
+    $('#bars').innerHTML = letzte.length ? letzte.map(e => `<div class="bar-pair" title="${esc(fmtDatum(e.zeitpunkt))}: ${e.staerke}${e.staerkeDanach != null ? ' → ' + e.staerkeDanach : ''}">
+        <div style="height:${e.staerke * 10}%;background:var(--warm)"></div>
+        ${e.staerkeDanach != null ? `<div class="after" style="height:${e.staerkeDanach * 10}%;background:var(--accent);opacity:.5"></div>` : ''}
+      </div>`).join('') : '<div class="empty" style="flex:1;align-self:center">Noch keine Daten</div>';
+
+    liste($('#top-symptome'), zaehle('symptome'));
+    liste($('#top-ausloeser'), zaehle('ausloeser'));
+    const wirk = {};
+    mitDanach.forEach(e => (e.strategien || []).forEach(s => { (wirk[s] ||= []).push(e.staerke - e.staerkeDanach); }));
+    const w = Object.entries(wirk).map(([k, v]) => [k, v.reduce((a, b) => a + b, 0) / v.length]).sort((a, b) => b[1] - a[1]).slice(0, 6);
+    liste($('#top-strategien'), w, v => (v >= 0 ? '−' : '+') + Math.abs(v).toFixed(1));
+  }
+
+  function render() { renderListe(); renderUebersicht(); }
+
+  // ---------- Export / Import ----------
+  function download(name, inhalt, typ) {
+    const url = URL.createObjectURL(new Blob([inhalt], { type: typ }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: name });
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  const datumTag = () => new Date().toISOString().slice(0, 10);
+
+  $('#btn-json').addEventListener('click', () => {
+    download(`angsttagebuch-${datumTag()}.json`, JSON.stringify({ app: 'Ruhepunkt', version: 1, exportiert: new Date().toISOString(), eintraege }, null, 2), 'application/json');
+    toast('Daten gesichert');
+  });
+
+  $('#btn-csv').addEventListener('click', () => {
+    const cols = [['Zeitpunkt','zeitpunkt'],['Ort','ort'],['Stärke','staerke'],['Situation','situation'],['Dauer', e => `${e.dauer?.wert ?? ''} ${e.dauer?.einheit ?? ''}`],['Auslöser','ausloeser'],['Symptome','symptome'],['Gefühle','gefuehle'],['Gedanken','gedanken'],['Reaktion','verhalten'],['Bewältigung','strategien'],['Hilfreicher Gedanke','alternativerGedanke'],['Stärke danach','staerkeDanach'],['Notiz','notiz']];
+    const zelle = v => `"${String(Array.isArray(v) ? v.join(', ') : v ?? '').replace(/"/g, '""')}"`;
+    const rows = [cols.map(c => zelle(c[0])).join(';')].concat(
+      eintraege.map(e => cols.map(([, f]) => zelle(typeof f === 'function' ? f(e) : e[f])).join(';')));
+    download(`angsttagebuch-${datumTag()}.csv`, '﻿' + rows.join('\r\n'), 'text/csv;charset=utf-8');
+    toast('CSV erstellt');
+  });
+
+  $('#btn-import').addEventListener('click', () => $('#file-import').click());
+  $('#file-import').addEventListener('change', async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      const data = JSON.parse(await f.text());
+      const neu = Array.isArray(data) ? data : data.eintraege;
+      if (!Array.isArray(neu)) throw new Error();
+      const gueltig = neu.filter(x => x && x.id && x.zeitpunkt && x.staerke && x.situation !== undefined);
+      const ids = new Set(eintraege.map(x => x.id));
+      let hinzu = 0;
+      gueltig.forEach(x => { if (!ids.has(x.id)) { eintraege.push(x); hinzu++; } });
+      speichern(); render(); toast(`${hinzu} Einträge importiert (${gueltig.length - hinzu} bereits vorhanden)`);
+    } catch { toast('Datei konnte nicht gelesen werden'); }
+    e.target.value = '';
+  });
+
+  $('#btn-clear').addEventListener('click', () => {
+    if (!eintraege.length) return;
+    if (!confirm(`Alle ${eintraege.length} Einträge endgültig löschen? Tipp: Vorher „Daten lokal sichern“.`)) return;
+    eintraege = []; speichern(); render(); toast('Alle Einträge gelöscht');
+  });
+
+  // ---------- Tabs ----------
+  function zeigeTab(name) {
+    document.querySelectorAll('nav.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === name));
+    ['neu','liste','uebersicht','ruhe'].forEach(t => $('#tab-' + t).classList.toggle('hidden', t !== name));
+    if (name !== 'ruhe') stopAtmung();
+  }
+  document.querySelectorAll('nav.tabs button').forEach(b => b.addEventListener('click', () => zeigeTab(b.dataset.tab)));
+
+  // ---------- Atemübung ----------
+  let atemTimer = null;
+  function stopAtmung() {
+    clearTimeout(atemTimer); atemTimer = null;
+    $('#circle').style.transform = 'scale(.55)'; $('#circle-txt').textContent = '';
+    $('#breath-label').textContent = 'Bereit, wenn du es bist.'; $('#btn-breath').textContent = 'Atemübung starten';
+  }
+  function atemZyklus(runde) {
+    const phasen = [['Einatmen …', 4, 'scale(1)'], ['Halten …', 2, 'scale(1)'], ['Ausatmen …', 6, 'scale(.55)']];
+    let i = 0;
+    const next = () => {
+      if (i === phasen.length) { runde++; if (runde >= 8) { stopAtmung(); $('#breath-label').textContent = 'Gut gemacht. Spür kurz nach, wie es dir jetzt geht.'; return; } i = 0; }
+      const [txt, sek, tr] = phasen[i++];
+      $('#circle').style.transitionDuration = sek + 's'; $('#circle').style.transform = tr;
+      $('#breath-label').textContent = `${txt} (Runde ${runde + 1}/8)`;
+      let rest = sek; $('#circle-txt').textContent = rest;
+      const tick = () => { rest--; if (rest > 0) { $('#circle-txt').textContent = rest; atemTimer = setTimeout(tick, 1000); } else next(); };
+      atemTimer = setTimeout(tick, 1000);
+    };
+    next();
+  }
+  $('#btn-breath').addEventListener('click', () => {
+    if (atemTimer) return stopAtmung();
+    $('#btn-breath').textContent = 'Beenden'; atemZyklus(0);
+  });
+
+  resetForm(); render();
+})();
+</script>
+</body>
+</html>
